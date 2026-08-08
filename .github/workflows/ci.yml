@@ -24,4 +24,4 @@ jobs:
           pip install flask requests pypdf python-docx numpy pytest
 
       - name: 运行测试
-        run: pytest tests/ -v
+        run: python -m pytest tests/ -v

@@ -1,6 +1,12 @@
 """pytest 共享夹具：隔离的临时数据库 + mock embedding（不依赖模型下载）"""
+import sys
+from pathlib import Path
+
 import numpy as np
 import pytest
+
+# 保证项目根目录在 sys.path 中（直接运行 pytest 时也能 import config）
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import config as config_module
 
