@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}问答 · 知库 DocQA{% endblock %}
+
+{% block content %}
+<div class="row g-4 qa-layout">
+  <!-- 左侧：库选择 + 检索调优面板 -->
+  <div class="col-lg-3">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">⚙️ 检索调优</div>
+      <div class="card-body">
+        <label class="form-label small text-secondary">选择知识库</label>
+        <select id="lib-select" class="form-select mb-3">
+          <option value="">— 请选择知识库 —</option>
+          {% for lib in libraries %}
+          <option value="{{ lib.id }}" {{ 'selected' if lib.id == active_lib }}>{{ lib.name }}</option>
+          {% endfor %}
+        </select>
+
+        <label class="form-label small text-secondary d-flex justify-content-between">
+          <span>Top-K（取前几块）</span><span id="topk-val" class="badge text-bg-primary">5</span>
+        </label>
+        <input type="range" class="form-range mb-3" id="topk" min="1" max="10" value="5">
+
+        <label class="form-label small text-secondary d-flex justify-content-between">
+          <span>相似度阈值</span><span id="thr-val" class="badge text-bg-warning">0.25</span>
+        </label>
+        <input type="range" class="form-range mb-3" id="threshold" min="0" max="0.8" step="0.05" value="0.25">
+
+        <button class="btn btn-outline-primary btn-sm w-100" id="btn-preview">🔍 检索预览（不消耗 Token）</button>
+
+        <div id="preview-box" class="mt-3 d-none">
+          <div class="small text-secondary mb-2">命中 <span id="hit-count">0</span> 块，勾选参与回答：</div>
+          <div id="preview-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右侧：对话区 -->
+  <div class="col-lg-9">
+    <div class="card shadow-sm chat-card">
+      <div class="card-body d-flex flex-column" style="height: calc(100vh - 140px);">
+        <div id="msg-list" class="flex-grow-1 overflow-auto">
+          <div class="text-center text-secondary mt-5">
+            <div style="font-size: 48px;">📚</div>
+            <h5 class="mt-2">向知识库提问</h5>
+            <p class="small">先上传文档，再用自然语言提问<br>回答会标注引用来源，可点击展开原文</p>
+          </div>
+        </div>
+
+        <div class="border-top pt-3 mt-3">
+          <div class="input-group">
+            <textarea id="question" class="form-control" rows="2"
+                      placeholder="输入你的问题，Ctrl + Enter 发送"></textarea>
+            <button class="btn btn-primary" id="btn-send" style="min-width: 90px;">发送</button>
+            <button class="btn btn-danger d-none" id="btn-stop">停止</button>
+          </div>
+          <div class="form-text mt-1">回答基于所选知识库内容生成，引用标注 [n] 对应左侧勾选/命中的资料块</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/index.js') }}"></script>
+{% endblock %}

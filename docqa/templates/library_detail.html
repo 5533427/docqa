@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}{{ lib.name }} · 知库 DocQA{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="mb-0">
+      {{ lib.name }}
+      {% if lib.password %}<span class="badge text-bg-secondary">🔒 私有</span>{% endif %}
+    </h4>
+    <span class="text-secondary small">{{ lib.description or '暂无描述' }} · 创建于 {{ lib.created_at[:10] }}</span>
+  </div>
+  <a href="{{ url_for('chat.index') }}?lib={{ lib.id }}" class="btn btn-outline-primary">去问答 →</a>
+</div>
+
+<!-- 上传 -->
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <form id="upload-form" class="d-flex gap-2 align-items-center flex-wrap">
+      <input type="file" id="file-input" class="form-control" style="max-width: 380px;"
+             accept=".pdf,.docx,.txt,.md" required>
+      <button type="submit" class="btn btn-primary" id="btn-upload">⬆ 上传并入库</button>
+      <span class="text-secondary small">支持 PDF / Word / TXT / Markdown，单文件 ≤ 10MB</span>
+    </form>
+    <div id="upload-status" class="mt-2 small d-none"></div>
+  </div>
+</div>
+
+<!-- 文档列表 -->
+<div class="card shadow-sm">
+  <div class="card-header fw-semibold">文档（{{ documents|length }}）</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>文件名</th><th>类型</th><th>块数</th><th>状态</th><th>入库时间</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for doc in documents %}
+        <tr>
+          <td>{{ doc.filename }}</td>
+          <td><span class="badge text-bg-info">{{ doc.file_type }}</span></td>
+          <td>{{ doc.chunk_count }}</td>
+          <td>
+            {% if doc.status == 'ready' %}<span class="badge text-bg-success">已入库</span>
+            {% elif doc.status == 'failed' %}<span class="badge text-bg-danger" title="{{ doc.error }}">失败</span>
+            {% else %}<span class="badge text-bg-warning">处理中</span>{% endif %}
+          </td>
+          <td class="text-secondary small">{{ doc.created_at }}</td>
+          <td class="text-end">
+            <button class="btn btn-sm btn-outline-danger" data-del-doc="{{ doc.id }}" data-name="{{ doc.filename }}">删除</button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-secondary py-4">暂无文档，上传第一份资料吧</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 私有库密码解锁弹窗 -->
+{% if lib.password and not unlocked %}
+<div class="modal fade show d-block" id="unlockModal" tabindex="-1" data-bs-backdrop="static">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <form id="unlock-form">
+        <div class="modal-body">
+          <h6>🔒 该知识库需要密码</h6>
+          <input type="password" id="unlock-pwd" class="form-control mt-2" placeholder="输入访问密码" autofocus>
+          <div id="unlock-err" class="text-danger small mt-1 d-none">密码错误</div>
+        </div>
+        <div class="modal-footer">
+          <a href="{{ url_for('knowledge.libraries_page') }}" class="btn btn-secondary">返回</a>
+          <button type="submit" class="btn btn-primary">解锁</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const uploadForm = document.getElementById('upload-form');
+const statusBox = document.getElementById('upload-status');
+
+uploadForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const file = document.getElementById('file-input').files[0];
+  if (!file) return;
+  const btn = document.getElementById('btn-upload');
+  btn.disabled = true;
+  statusBox.className = 'mt-2 small';
+  statusBox.textContent = `⏳ 正在处理「${file.name}」：解析 → 切块 → 向量化（首次加载模型约 1-2 分钟）...`;
+  const fd = new FormData();
+  fd.append('file', file);
+  const resp = await fetch('/api/libraries/{{ lib.id }}/upload', { method: 'POST', body: fd });
+  const data = await resp.json();
+  btn.disabled = false;
+  if (data.error) {
+    statusBox.className = 'mt-2 small text-danger';
+    statusBox.textContent = `❌ ${data.error}`;
+  } else {
+    statusBox.className = 'mt-2 small text-success';
+    statusBox.textContent = `✅ 入库成功：${file.name} 共 ${data.chunk_count} 块，可以提问了`;
+    setTimeout(() => location.reload(), 1200);
+  }
+});
+
+document.querySelectorAll('[data-del-doc]').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    if (!confirm(`删除文档「${btn.dataset.name}」及其全部文本块？`)) return;
+    await fetch(`/api/documents/${btn.dataset.delDoc}/delete`, { method: 'POST' });
+    location.reload();
+  });
+});
+
+const unlockForm = document.getElementById('unlock-form');
+if (unlockForm) {
+  unlockForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData();
+    fd.append('password', document.getElementById('unlock-pwd').value);
+    const resp = await fetch('/api/libraries/{{ lib.id }}/unlock', { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (data.error) {
+      document.getElementById('unlock-err').classList.remove('d-none');
+    } else {
+      location.reload();
+    }
+  });
+}
+</script>
+{% endblock %}

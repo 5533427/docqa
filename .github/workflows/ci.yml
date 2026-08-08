@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: 测试与检查 (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # 测试使用 mock embedding，无需安装 torch / sentence-transformers（大幅加速 CI）
+      - name: 安装轻量依赖
+        run: |
+          pip install flask requests pypdf python-docx numpy pytest
+
+      - name: 运行测试
+        run: pytest tests/ -v

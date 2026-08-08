@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}知识库 · 知库 DocQA{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="mb-0">📚 知识库</h4>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newLibModal">＋ 新建知识库</button>
+</div>
+
+<div class="row g-3">
+  {% for lib in libraries %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between">
+          <h5 class="card-title mb-1">
+            <a href="{{ url_for('knowledge.library_detail', library_id=lib.id) }}" class="text-decoration-none">
+              {{ lib.name }}
+            </a>
+            {% if lib.password %}<span class="badge text-bg-secondary">🔒 私有</span>{% endif %}
+          </h5>
+          <div class="dropdown">
+            <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown">⋯</button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item text-danger" href="#" data-delete-lib="{{ lib.id }}" data-name="{{ lib.name }}">删除知识库</a></li>
+            </ul>
+          </div>
+        </div>
+        <p class="text-secondary small mb-2">{{ lib.description or '暂无描述' }}</p>
+        <div class="d-flex gap-3 text-secondary small">
+          <span>📄 {{ lib.doc_count }} 文档</span>
+          <span>🧩 {{ lib.chunk_count }} 块</span>
+          <span>🕐 {{ lib.created_at[:10] }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12 text-center text-secondary py-5">
+    <div style="font-size: 48px;">📚</div>
+    <p class="mt-2">还没有知识库，点击右上角「新建知识库」开始</p>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- 新建知识库 -->
+<div class="modal fade" id="newLibModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="new-lib-form">
+        <div class="modal-header"><h5 class="modal-title">新建知识库</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">名称 *</label>
+            <input name="name" class="form-control" required maxlength="50" placeholder="如：Spring 学习笔记">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">描述</label>
+            <input name="description" class="form-control" placeholder="这个库装什么资料">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">访问密码（可选，设置后问答需输入密码）</label>
+            <input name="password" type="password" class="form-control" placeholder="留空为公开">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-primary">创建</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const newForm = document.getElementById('new-lib-form');
+newForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const resp = await fetch('/api/libraries', { method: 'POST', body: new FormData(newForm) });
+  const data = await resp.json();
+  if (data.error) { alert(data.error); return; }
+  location.href = data.redirect;
+});
+
+document.querySelectorAll('[data-delete-lib]').forEach((btn) => {
+  btn.addEventListener('click', async (e) => {
+    e.preventDefault();
+    if (!confirm(`删除知识库「${btn.dataset.name}」将同时删除全部文档与问答记录，确定？`)) return;
+    await fetch(`/api/libraries/${btn.dataset.deleteLib}/delete`, { method: 'POST' });
+    location.reload();
+  });
+});
+</script>
+{% endblock %}

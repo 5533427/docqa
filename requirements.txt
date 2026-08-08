@@ -1,0 +1,21 @@
+# 知库 DocQA - 依赖清单
+# 安装：pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+
+# Web 框架
+flask>=3.0.0
+
+# HTTP 客户端（调用 AI 接口）
+requests>=2.31.0
+
+# 文档解析
+pypdf>=4.0.0          # PDF 文本提取
+python-docx>=1.1.0    # Word 文档解析
+
+# 向量化与检索
+numpy>=1.26.0
+sentence-transformers>=3.0.0   # BGE 中文 embedding（首次运行自动下载模型）
+# 注意：Windows 建议先装 CPU 版 torch，再装本清单其余依赖：
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+# 测试
+pytest>=8.0.0

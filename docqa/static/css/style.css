@@ -1,0 +1,150 @@
+/* 知库 DocQA 样式 */
+:root {
+  --sc-primary: #4c6ef5;
+  --sc-bg: #f5f7fb;
+}
+
+body {
+  background: var(--sc-bg);
+}
+
+.sc-navbar {
+  background: linear-gradient(90deg, #3b5bdb, #4c6ef5);
+}
+
+.brand-icon {
+  font-size: 1.2em;
+}
+
+/* ---------- 问答页 ---------- */
+.chat-card .card-body {
+  min-height: 0;
+}
+
+.msg {
+  margin-bottom: 16px;
+  display: flex;
+}
+
+.msg.user {
+  justify-content: flex-end;
+}
+
+.msg.user .msg-bubble {
+  background: var(--sc-primary);
+  color: #fff;
+  border-radius: 14px 14px 4px 14px;
+  max-width: 70%;
+  padding: 10px 14px;
+}
+
+.msg.assistant {
+  justify-content: flex-start;
+}
+
+.msg.assistant .msg-bubble {
+  background: #fff;
+  border: 1px solid #e9ecef;
+  border-radius: 14px 14px 14px 4px;
+  max-width: 85%;
+  padding: 10px 14px;
+  line-height: 1.7;
+}
+
+.msg .msg-bubble pre {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  padding: 10px 12px;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 13px;
+}
+
+.cite {
+  background: #e7f0ff;
+  color: var(--sc-primary);
+  border-radius: 4px;
+  padding: 0 4px;
+  font-weight: 600;
+  font-size: 0.9em;
+}
+
+.stream-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sc-primary);
+  margin-right: 6px;
+  animation: blink 0.8s infinite alternate;
+}
+
+@keyframes blink {
+  from { opacity: 0.2; }
+  to { opacity: 1; }
+}
+
+/* ---------- 引用 ---------- */
+.refs-box {
+  border-top: 1px dashed #dee2e6;
+  padding-top: 8px;
+}
+
+.refs-title {
+  color: #868e96;
+  margin-bottom: 6px;
+}
+
+.ref-item {
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  background: #f8f9fa;
+}
+
+.ref-item summary {
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.ref-score {
+  color: #f59f00;
+  font-size: 12px;
+}
+
+.ref-content {
+  margin-top: 6px;
+  padding: 8px;
+  background: #fff;
+  border-radius: 6px;
+  max-height: 160px;
+  overflow-y: auto;
+  color: #495057;
+}
+
+.ref-empty {
+  color: #adb5bd;
+}
+
+/* ---------- 检索预览 ---------- */
+.preview-item {
+  background: #f8f9fa;
+  border-color: #e9ecef !important;
+}
+
+.preview-text {
+  color: #6c757d;
+  margin-top: 2px;
+}
+
+/* ---------- 其他 ---------- */
+.answer-preview {
+  white-space: pre-wrap;
+  font-size: 14px;
+  color: #343a40;
+}
+
+.modal-backdrop {
+  opacity: 0.5;
+}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}数据看板 · 知库 DocQA{% endblock %}
+
+{% block content %}
+<h4 class="mb-4">📊 数据看板</h4>
+
+<div class="row g-3 mb-4" id="stat-cards">
+  <div class="col-6 col-md-3"><div class="card shadow-sm text-center py-3"><div class="display-6" id="s-libs">-</div><div class="text-secondary">知识库</div></div></div>
+  <div class="col-6 col-md-3"><div class="card shadow-sm text-center py-3"><div class="display-6" id="s-docs">-</div><div class="text-secondary">文档</div></div></div>
+  <div class="col-6 col-md-3"><div class="card shadow-sm text-center py-3"><div class="display-6" id="s-chunks">-</div><div class="text-secondary">文本块</div></div></div>
+  <div class="col-6 col-md-3"><div class="card shadow-sm text-center py-3"><div class="display-6" id="s-qa">-</div><div class="text-secondary">问答次数</div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">近 14 天问答量</div>
+      <div class="card-body"><div id="trend-chart" style="height: 300px;"></div></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">知识库分布</div>
+      <div class="card-body"><div id="lib-chart" style="height: 300px;"></div></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/echarts.min.js') }}"></script>
+<script>
+(async () => {
+  const data = await (await fetch('/api/stats')).json();
+  document.getElementById('s-libs').textContent = data.total.libraries;
+  document.getElementById('s-docs').textContent = data.total.documents;
+  document.getElementById('s-chunks').textContent = data.total.chunks;
+  document.getElementById('s-qa').textContent = data.total.qa;
+
+  const trend = echarts.init(document.getElementById('trend-chart'));
+  trend.setOption({
+    tooltip: { trigger: 'axis' },
+    grid: { left: 40, right: 20, top: 30, bottom: 30 },
+    xAxis: { type: 'category', data: data.trend.map(p => p.date.slice(5)) },
+    yAxis: { type: 'value', minInterval: 1 },
+    series: [{
+      type: 'bar', data: data.trend.map(p => p.count),
+      itemStyle: { color: '#4c6ef5', borderRadius: [4, 4, 0, 0] },
+    }],
+  });
+
+  const libs = data.libraries;
+  const libChart = echarts.init(document.getElementById('lib-chart'));
+  libChart.setOption({
+    tooltip: { trigger: 'item' },
+    legend: { bottom: 0, type: 'scroll' },
+    series: [{
+      type: 'pie', radius: ['35%', '68%'],
+      data: libs.map(l => ({ name: `${l.name}（${l.chunks}块）`, value: l.chunks })),
+      label: { formatter: '{b}' },
+    }],
+  });
+
+  window.addEventListener('resize', () => { trend.resize(); libChart.resize(); });
+})();
+</script>
+{% endblock %}
