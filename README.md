@@ -142,6 +142,11 @@ pytest tests/ -q      # 19 个用例：切块、库 CRUD、上传入库、密码
 
 - **上传扫描版 PDF 报"未能提取到有效文本"**：扫描件是图片，无文字层，需先 OCR。
 - **首次上传很慢**：在下载 BGE 模型（~95MB，走 hf-mirror），后续秒级。
+- **首次上传文档报错「模型下载失败 / couldn't connect」**：在线下载 BGE 模型失败。按下面任一方式解决：
+  1. 切换下载源后重启：`export HF_ENDPOINT=https://huggingface.co`（默认 hf-mirror.com 可能因重定向/网络原因失败）；
+  2. 手动下载模型到本地（在 [huggingface.co/BAAI/bge-small-zh-v1.5](https://huggingface.co/BAAI/bge-small-zh-v1.5) 下载整个目录），
+     再 `export EMBEDDING_MODEL=/你的路径/bge-small-zh-v1.5` 后重启，完全离线运行；
+  3. 使用代理时，确保代理能访问 huggingface.co / hf-mirror.com。
 - **Windows 安装 torch 过大**：先执行 `pip install torch --index-url https://download.pytorch.org/whl/cpu`（约 200MB CPU 版）。
 - **量化口径**：Token 用量取厂商 usage 返回值。
 - **为什么用 numpy 检索而不是 faiss**：教学/个人规模（数千块）numpy 毫秒级足够，代码透明可读；生产规模可替换 `faiss.IndexFlatIP`（接口几乎一致）。

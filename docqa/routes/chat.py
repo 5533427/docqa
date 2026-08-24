@@ -2,6 +2,8 @@
 问答路由：检索预览（调优面板）+ SSE 流式问答 + 历史记录
 """
 import json
+import queue
+import threading
 
 from flask import Blueprint, Response, current_app, jsonify, render_template, request, session, url_for
 import numpy as np
@@ -111,10 +113,33 @@ def api_chat():
                 cfg.require_key()
                 prompt = build_rag_prompt(blocks, question)
 
-                full, pt, ct = stream_chat(cfg, prompt, question, lambda _: None)
-                # 推送增量（按 30 字打包，减少事件数）
-                for seg in _split_deltas(full, 30):
-                    yield _sse("delta", {"content": seg})
+                # 真实流式：worker 线程把大模型增量放入队列，generator 实时转发 SSE，
+                # 避免"全部生成完再一次性推送"导致前端长时间停留在"思考中…"
+                delta_q = queue.Queue()
+
+                def _worker():
+                    try:
+                        full_text, pt, ct = stream_chat(
+                            cfg, prompt, question, lambda text: delta_q.put(text))
+                        delta_q.put(("__done__", full_text, pt, ct))
+                    except Exception as e:  # noqa: BLE001
+                        delta_q.put(("__error__", e))
+
+                t = threading.Thread(target=_worker, daemon=True)
+                t.start()
+                full = ""
+                pt = ct = 0
+                while True:
+                    item = delta_q.get()
+                    if isinstance(item, tuple):
+                        if item[0] == "__done__":
+                            _, full, pt, ct = item
+                            break
+                        if item[0] == "__error__":
+                            raise item[1]
+                    else:
+                        full += item
+                        yield _sse("delta", {"content": item})
 
                 # 3. 落库
                 refs = [{k: b[k] for k in ("document", "content", "score")} for b in blocks]
@@ -144,12 +169,6 @@ def _can_access(library_id: int) -> bool:
     if lib is None:
         return False
     return not lib["password"] or session.get(f"{LIB_PW_PREFIX}{library_id}", False)
-
-
-def _split_deltas(text: str, size: int):
-    """按 size 打包文本块推送（中文按字符切）"""
-    for i in range(0, len(text), size):
-        yield text[i:i + size]
 
 
 def _sse(event: str, data: dict) -> str:
